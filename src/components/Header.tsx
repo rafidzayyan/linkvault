@@ -4,7 +4,7 @@ import { useLinkVault } from "@/lib/store";
 import type { SortKey } from "@/lib/types";
 import { useTheme } from "@/lib/useTheme";
 import { cn } from "@/lib/utils";
-import { IconSearch, IconPlus, IconList, IconGrid, IconSun, IconMoon, IconShare } from "./ui/Icons";
+import { IconSearch, IconPlus, IconList, IconGrid, IconSun, IconMoon, IconShare, IconArchive } from "./ui/Icons";
 import { VaultSwitcher } from "./VaultSwitcher";
 
 export function Header({
@@ -14,6 +14,7 @@ export function Header({
   onSort,
   onAdd,
   onShare,
+  onBackup,
   onMenu,
 }: {
   search: string;
@@ -22,6 +23,7 @@ export function Header({
   onSort: (s: SortKey) => void;
   onAdd: () => void;
   onShare: () => void;
+  onBackup: () => void;
   onMenu: () => void;
 }) {
   const { view, setView, canEdit, localMode } = useLinkVault();
@@ -72,6 +74,15 @@ export function Header({
         aria-label="Ganti tema"
       >
         {mounted && theme === "dark" ? <IconSun width={16} height={16} /> : <IconMoon width={16} height={16} />}
+      </button>
+
+      <button
+        onClick={onBackup}
+        className="rounded-lg border border-border bg-card p-2 text-muted transition hover:text-foreground"
+        aria-label="Ekspor & Impor"
+        title="Ekspor & Impor"
+      >
+        <IconArchive width={16} height={16} />
       </button>
 
       {!localMode && (
