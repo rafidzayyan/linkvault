@@ -99,6 +99,35 @@ src/
     └── utils.ts
 ```
 
+## Kunci login (better-auth)
+
+Opsional. Menambahkan layar **Masuk dengan Google** sebelum aplikasi terbuka, tanpa database:
+sesi disimpan di cookie terenkripsi. Kunci ini **tidak memindahkan atau mengubah data**: di
+mode lokal link tetap di `localStorage` browser, di domain yang sama.
+
+1. **Google Cloud Console** → *APIs & Services → Credentials* → **Create OAuth client ID** (*Web application*).
+   - **Authorized redirect URIs**: `https://<domain-app>/api/auth/callback/google`
+     (dan `http://localhost:3000/api/auth/callback/google` untuk lokal).
+2. Isi Environment Variables (Vercel → *Settings → Environment Variables*, atau `.env.local`):
+   - `BETTER_AUTH_SECRET` — string acak ≥ 32 karakter (`openssl rand -base64 32`)
+   - `BETTER_AUTH_URL` — mis. `https://linkvault-mu-pink.vercel.app`
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+   - `ALLOWED_EMAILS` — email yang boleh masuk, dipisah koma (kosong = semua akun Google)
+3. Redeploy. Kunci aktif bila `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` terisi.
+
+Keluar (menu vault → **Keluar**) hanya menghapus cookie login; link di browser tetap ada.
+
+## Ekspor & impor
+
+Tombol **Ekspor & Impor** (ikon arsip di header):
+
+- **Ekspor** mengunduh semua link + kategori vault aktif sebagai `linkvault-backup-YYYY-MM-DD.json`.
+- **Impor** membaca file tersebut dan hanya **menambah**: link dengan URL yang sudah ada dilewati,
+  kategori dicocokkan lewat nama (yang belum ada dibuat baru), tidak ada data yang ditimpa atau dihapus.
+  Sebelum impor, app menampilkan ringkasan berapa link yang akan ditambahkan.
+
+Cocok untuk cadangan rutin dan memindahkan link ke browser/perangkat lain.
+
 ## Migrasi dari versi localStorage lama
 
 Saat login pertama, jika ditemukan data link lama di `localStorage` browser, app menawarkan **impor otomatis** ke vault cloud-mu. Pilih *Impor sekarang* atau *Abaikan*.

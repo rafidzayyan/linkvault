@@ -36,6 +36,7 @@ import {
   uid,
 } from "./storage";
 import * as api from "./api";
+import type { ImportPlan } from "./backup";
 import { createClient } from "./supabase/client";
 import { faviconFor, normalizeUrl } from "./utils";
 
@@ -84,6 +85,9 @@ interface Ctx {
   addMember: (email: string, role: Role) => Promise<string | null>; // returns error message or null
   updateMemberRole: (id: string, role: Role) => Promise<void>;
   removeMember: (id: string) => Promise<void>;
+
+  // Impor file cadangan (hanya menambah, tidak menghapus/menimpa)
+  applyImport: (plan: ImportPlan) => Promise<{ added: number; failed: number }>;
 
   // Migrasi & error
   legacyCount: number;
@@ -743,6 +747,46 @@ export function LinkVaultProvider({ children }: { children: React.ReactNode }) {
     }
   }, [supabase, activeVaultId, categories, othersId, reportError]);
 
+  const applyImport = useCallback(
+    async (plan: ImportPlan): Promise<{ added: number; failed: number }> => {
+      if (!canEdit || !activeVaultId) return { added: 0, failed: plan.newLinks.length };
+      const cats = plan.newCategories.map((c) => ({ ...c, vaultId: activeVaultId }));
+      const lks = plan.newLinks.map((l) => ({ ...l, vaultId: activeVaultId }));
+
+      if (!supabase) {
+        // Mode lokal: tambahkan ke state; effect persist menulis ke localStorage.
+        setCategories((prev) => [...prev, ...cats]);
+        setLinks((prev) => [...lks, ...prev]);
+        return { added: lks.length, failed: 0 };
+      }
+
+      // Mode cloud: kategori dulu (link merujuk ke kategori), lalu link satu per satu.
+      try {
+        for (const c of cats) {
+          await api.insertCategory(supabase, c);
+          setCategories((prev) => (prev.some((x) => x.id === c.id) ? prev : [...prev, c]));
+        }
+      } catch (e) {
+        reportError(e, "Gagal membuat kategori hasil impor.");
+        return { added: 0, failed: lks.length };
+      }
+      let added = 0;
+      let failed = 0;
+      for (const l of lks) {
+        try {
+          await api.insertLink(supabase, l);
+          setLinks((prev) => (prev.some((x) => x.id === l.id) ? prev : [l, ...prev]));
+          added++;
+        } catch (e) {
+          failed++;
+          reportError(e, "Sebagian link gagal diimpor.");
+        }
+      }
+      return { added, failed };
+    },
+    [supabase, canEdit, activeVaultId, reportError],
+  );
+
   const dismissLegacy = useCallback(() => {
     clearLegacy();
     setLegacyCount(0);
@@ -781,6 +825,7 @@ export function LinkVaultProvider({ children }: { children: React.ReactNode }) {
       addMember,
       updateMemberRole,
       removeMember,
+      applyImport,
       legacyCount,
       importLegacy,
       dismissLegacy,
@@ -819,6 +864,7 @@ export function LinkVaultProvider({ children }: { children: React.ReactNode }) {
       addMember,
       updateMemberRole,
       removeMember,
+      applyImport,
       legacyCount,
       importLegacy,
       dismissLegacy,

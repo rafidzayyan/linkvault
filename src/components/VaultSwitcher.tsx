@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLinkVault } from "@/lib/store";
 import type { AccessLevel } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useLockUser } from "@/lib/lock";
+import { signOutLock } from "@/lib/auth-client";
 import { IconChevronDown, IconCheck, IconLogout } from "./ui/Icons";
 
 const accessLabel: Record<AccessLevel, string> = {
@@ -14,6 +16,7 @@ const accessLabel: Record<AccessLevel, string> = {
 
 export function VaultSwitcher() {
   const { vaults, activeVaultId, setActiveVault, user, signOut, localMode } = useLinkVault();
+  const lockUser = useLockUser();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -69,9 +72,23 @@ export function VaultSwitcher() {
 
           {localMode ? (
             <div className="border-t border-border p-2">
+              {lockUser && (
+                <div className="px-2 pb-1 pt-1">
+                  <p className="truncate text-xs font-medium">{lockUser.name}</p>
+                  <p className="truncate text-[11px] text-muted">{lockUser.email}</p>
+                </div>
+              )}
               <p className="px-2 py-1 text-[11px] text-muted">
                 Mode lokal — data disimpan di browser ini.
               </p>
+              {lockUser && (
+                <button
+                  onClick={() => signOutLock()}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted transition hover:bg-muted-bg hover:text-foreground"
+                >
+                  <IconLogout width={16} height={16} /> Keluar
+                </button>
+              )}
             </div>
           ) : (
             <div className="border-t border-border p-2">

@@ -1,10 +1,28 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getSessionCookie } from "better-auth/cookies";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
+const lockEnabled = () =>
+  !!(
+    process.env.BETTER_AUTH_SECRET &&
+    process.env.GOOGLE_CLIENT_ID &&
+    process.env.GOOGLE_CLIENT_SECRET
+  );
+
 // Refresh sesi Supabase pada setiap request agar cookie auth tetap valid.
 export async function middleware(request: NextRequest) {
+  // Kunci better-auth: API internal hanya untuk yang sudah login.
+  // (Cek cepat keberadaan cookie; validasi penuh terjadi di server.)
+  if (
+    lockEnabled() &&
+    request.nextUrl.pathname.startsWith("/api/metadata") &&
+    !getSessionCookie(request)
+  ) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   let response = NextResponse.next({ request });
 
   // Bila env belum diisi, jangan blokir app (tampilkan pesan setup di UI).
